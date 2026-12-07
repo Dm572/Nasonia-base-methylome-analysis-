@@ -1,0 +1,40 @@
+samples:
+  "Line_04":
+    R1: Line_04_trim_1.fq.gz
+    R2: Line_04_trim_2.fq.gz
+
+  "Line_0_12":
+    R1: Line_0_12_trim_1.fq.gz
+    R2: Line_0_12_trim_2.fq.gz
+
+  "Line_0_31":
+    R1: Line_0_31_trim_1.fq.gz
+    R2: Line_0_31_trim_2.fq.gz
+
+  "Line_0_33":
+    R1: Line_0_33_trim_1.fq.gz
+    R2: Line_0_33_trim_2.fq.gz
+
+  "Line_0_50":
+    R1: Line_0_50_trim_1.fq.gz
+    R2: Line_0_50_trim_2.fq.gz
+
+  "Line_0_51":
+    R1: Line_0_51_trim_1.fq.gz
+    R2: Line_0_51_trim_2.fq.gz
+
+  "Line_0_76":
+    R1: Line_0_76_trim_1.fq.gz
+    R2: Line_0_76_trim_2.fq.gz
+
+  "Line_0_89":
+    R1: Line_0_89_trim_1.fq.gz
+    R2: Line_0_89_trim_2.fq.gz
+
+  "Line_0_92":
+    R1: Line_0_92_trim_1.fq.gz
+    R2: Line_0_92_trim_2.fq.gz
+
+  "Line_0_97":
+    R1: Line_0_97_trim_1.fq.gz
+    R2: Line_0_97_trim_2.fq.gz
