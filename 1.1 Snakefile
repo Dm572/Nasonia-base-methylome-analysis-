@@ -1,0 +1,96 @@
+# Load configuration file
+# This should define sample names and other parameters, e.g.:
+# samples: ["sample1", "sample2", "sample3"]
+configfile: "config.yaml"
+
+# The "all" rule defines the final outputs of the workflow.
+# Snakemake will run all rules needed to produce these files.
+rule all:
+    input:
+        # Prepared bisulfite genome indices
+        "genome_folder/Bisulfite_Genome",
+        "lambda_genome_folder/Bisulfite_Genome",
+        # Lambda genome alignment reports
+        expand("lambda.{sample}_trim_1_bismark_bt2_PE_report.txt", sample=config["samples"]),
+        # Deduplicated BAMs
+        expand("{sample}_trim_1_bismark_bt2_pe.deduplicated.bam", sample=config["samples"]),
+        # Methylation extraction outputs
+        expand("{sample}_trim_1_bismark_bt2_pe.deduplicated.bismark.cov.gz", sample=config["samples"]),
+        # Final merged CpG reports
+        expand("{sample}.CpG_report.merged_CpG_evidence.cov", sample=config["samples"])
+
+# Rule: prepare the reference genome for bisulfite alignment
+rule genome_prep:
+    input:
+	"genome_folder"
+    output:
+	"genome_folder/Bisulfite_Genome"
+    shell:
+	"""
+	bismark_genome_preparation {input}
+        """
+
+# Rule: prepare the lambda spike-in genome (used to assess conversion efficiency)
+rule lambda_genome_prep:
+    input:
+	"lambda_genome_folder"
+    output:
+	"lambda_genome_folder/Bisulfite_Genome"
+    shell:
+	"""
+	bismark_genome_preparation {input}
+        """
+
+# Rule: align paired-end reads to the reference genome
+rule alignment:
+    input:
+	read1="trimmed_genomeSeq/{sample}_trim_1.fq.gz",
+        read2="trimmed_genomeSeq/{sample}_trim_2.fq.gz",
+        # Forces Snakemake to build genome indices first
+        genome_dir="genome_folder/Bisulfite_Genome"
+    output:
+	"{sample}_trim_1_bismark_bt2_pe.bam"
+    shell:
+	"""
+	bismark --multicore 3 --local --genome genome_folder -1 {input.read1} -2 {input.read2}
+        """
+
+# Rule: align reads to the lambda genome
+# Generates both BAM and alignment report for assessing bisulfite conversion efficiency
+rule lambda_alignment:
+    input:
+	read1="trimmed_genomeSeq/{sample}_trim_1.fq.gz",
+        read2="trimmed_genomeSeq/{sample}_trim_2.fq.gz",
+        genome_dir="lambda_genome_folder/Bisulfite_Genome"
+    output:
+	bam="lambda.{sample}_trim_1_bismark_bt2_pe.bam",
+        report="lambda.{sample}_trim_1_bismark_bt2_PE_report.txt"
+    shell:
+	"""
+	bismark --multicore 3 --genome lambda_genome_folder --prefix lambda -1 {input.read1} -2 {input.read2}
+        """
+
+# Rule: remove PCR duplicates to avoid bias in methylation calling
+rule deduplication:
+    input:
+	"{sample}_trim_1_bismark_bt2_pe.bam"
+    output:
+	"{sample}_trim_1_bismark_bt2_pe.deduplicated.bam"
+    shell:
+	"""
+	deduplicate_bismark {input}
+        """
+
+# Rule: extract methylation calls from deduplicated BAM files
+rule meth_extraction:
+    input:
+	"{sample}_trim_1_bismark_bt2_pe.deduplicated.bam"
+    output:
+        "{sample}_trim_1_bismark_bt2_pe.deduplicated.bismark.cov.gz"
+    shell:
+	"""
+	bismark_methylation_extractor \
+            --multicore 3 --scaffolds \
+            --no_overlap --comprehensive --merge_non_CpG --bedgraph --report --cytosine_report \
+            --genome_folder genome_folder {input}
+        """
